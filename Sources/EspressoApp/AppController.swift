@@ -33,15 +33,14 @@ final class AppController: ObservableObject {
     init() { settings = store.load() }
 
     var isAwake: Bool { decision.isAwake && problem == nil }
-    var lidIsProtected: Bool { lid.isOverridden }
 
     func start() {
-        lid.clearLeftover()
         hotKeyFailed = !hotKey.register(settings.hotKey)
         do { try server.start() } catch { NSLog("Espresso: the Terminal command is unavailable: %@", "\(error)") }
         let refreshOn: [(NotificationCenter, Notification.Name)] = [
             (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification),
             (.default, .NSSystemClockDidChange), (.default, .NSSystemTimeZoneDidChange),
+            (.default, NSApplication.didChangeScreenParametersNotification),
         ]
         for (center, name) in refreshOn {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -54,7 +53,7 @@ final class AppController: ObservableObject {
     func shutDown() {
         checkTimer?.invalidate()
         assertions.releaseAll()
-        if lid.set(false) != KERN_SUCCESS { NSLog("Espresso: could not restore lid sleep") }
+        if lid.update(wanted: false, onAC: power.onAC) != KERN_SUCCESS { NSLog("Espresso: could not restore lid sleep") }
         server.stop()
     }
 
@@ -130,7 +129,7 @@ final class AppController: ObservableObject {
     }
 
     private func applyLid(_ override: Bool) {
-        let result = lid.set(override)
+        let result = lid.update(wanted: override, onAC: power.onAC)
         if result == KERN_SUCCESS { lidClearFailed = false; return }
         let code = String(format: "0x%x", result)
         if override {
@@ -177,6 +176,6 @@ final class AppController: ObservableObject {
         StatusReport(awake: isAwake, manual: decision.isManual, endsAt: decision.endsAt,
                      reasons: decision.triggers.map(\.reason), paused: decision.paused.map(\.reason),
                      blocked: decision.blocked?.reason ?? problem, onAC: power.onAC,
-                     batteryPercent: power.batteryPercent, lidProtected: lid.isOverridden, version: espressoVersion)
+                     batteryPercent: power.batteryPercent, lidProtected: lid.isActive, version: espressoVersion)
     }
 }
