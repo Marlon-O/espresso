@@ -1,0 +1,2 @@
+import EspressoCore
+print(espressoVersion)
