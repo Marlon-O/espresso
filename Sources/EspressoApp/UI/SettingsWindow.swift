@@ -2,38 +2,47 @@ import AppKit
 import EspressoCore
 import SwiftUI
 
-/// A plain window, because SwiftUI's Settings scene is unreliable in apps
-/// without a Dock icon.
+/// AppKit's standard preferences tabs around SwiftUI pages. SwiftUI's own
+/// Settings scene is unreliable in apps without a Dock icon.
 @MainActor
 enum SettingsWindow {
+    private static let pageSize = NSSize(width: 500, height: 560)
     private static var window: NSWindow?
 
     static func show(_ controller: AppController) {
-        if window == nil {
-            let new = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(controller: controller)))
-            new.title = "Espresso Settings"
-            new.styleMask = [.titled, .closable, .miniaturizable]
-            new.isReleasedWhenClosed = false
-            new.center()
-            window = new
-        }
+        let window = window ?? make(controller)
+        self.window = window
         NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        window.makeKeyAndOrderFront(nil)
     }
-}
 
-struct SettingsView: View {
-    let controller: AppController
+    static func make(_ controller: AppController) -> NSWindow {
+        let tabs = NSTabViewController()
+        tabs.tabStyle = .toolbar
+        tabs.addTabViewItem(page("General", "gearshape", GeneralTab(controller: controller)))
+        tabs.addTabViewItem(page("Rules", "checklist", RulesTab(controller: controller)))
+        tabs.addTabViewItem(page("Shortcut", "command", ShortcutTab(controller: controller)))
 
-    var body: some View {
-        TabView {
-            GeneralTab(controller: controller).tabItem { Label("General", systemImage: "gearshape") }
-            RulesTab(controller: controller).tabItem { Label("Rules", systemImage: "list.bullet") }
-            ShortcutTab(controller: controller).tabItem { Label("Shortcut", systemImage: "command") }
-        }
-        .formStyle(.grouped)
-        .padding(.top, 8)
-        .frame(width: 500, height: 560)
+        let window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.toolbarStyle = .preference
+        window.isReleasedWhenClosed = false
+        // The toolbar overlaps the content view, so make room for it.
+        let covered = window.contentRect(forFrameRect: window.frame).height - window.contentLayoutRect.height
+        window.setContentSize(NSSize(width: pageSize.width, height: pageSize.height + covered))
+        window.center()
+        return window
+    }
+
+    private static func page<Page: View>(_ title: String, _ symbol: String, _ view: Page) -> NSTabViewItem {
+        let host = NSHostingController(rootView: view.formStyle(.grouped)
+            .frame(maxWidth: .infinity, maxHeight: .infinity))
+        host.sizingOptions = [] // the window decides the size, not the page
+        host.title = title // the window title follows the selected tab
+        let item = NSTabViewItem(viewController: host)
+        item.label = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        return item
     }
 }
 
