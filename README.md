@@ -73,3 +73,7 @@ rm -rf /Applications/Espresso.app ~/.local/bin/espresso ~/Library/Application\ S
 ## Credit
 
 Inspired by [Caffeinate](https://github.com/LennardKittner/Caffeinate) by Lennard Kittner. Espresso is a separate implementation. The lid-closed method comes from [pull request 7](https://github.com/LennardKittner/Caffeinate/pull/7) on that project.
+
+## License
+
+[MIT](LICENSE)
