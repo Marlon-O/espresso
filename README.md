@@ -58,7 +58,9 @@ scripts/make-app.sh          # builds build/Espresso.app
 
 Settings are stored in `~/Library/Application Support/Espresso/settings.json`.
 
-The lid override is held by macOS, not by the app. Espresso clears it when it turns off, when you unplug, and when it quits. If Espresso crashes, the override stays until you open it again or restart.
+The lid override is a single system-wide switch that macOS also uses, and resets when power or displays change. Espresso sets it again every 2 seconds while the option is active. It clears it when it turns off, when you unplug, and when it quits, except while a monitor is attached on AC power: macOS needs the switch on then, and clears it itself afterwards. If Espresso crashes, the override can stay until you open it again or restart.
+
+Unplugging a monitor while the lid is already shut can still drop the Mac into DarkWake. The screen is off, but programs keep running as long as **Prevent system sleep** holds, which the lid option turns on.
 
 ## Uninstall
 

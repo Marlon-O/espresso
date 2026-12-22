@@ -14,9 +14,9 @@ if [[ -e "$LINK" && ! -L "$LINK" ]]; then
 fi
 
 scripts/make-app.sh "$@"
-if pkill -TERM -f "^$DEST/Contents/MacOS/Espresso"; then sleep 1; fi # quits cleanly
+if pkill -TERM -f "/Espresso.app/Contents/MacOS/Espresso$"; then sleep 1; fi # quits cleanly
 rm -rf "$DEST"
-ditto build/Espresso.app "$DEST"
+mv build/Espresso.app "$DEST" # moved, so Spotlight doesn't offer a second copy
 mkdir -p "$(dirname "$LINK")"
 ln -sfn "$DEST/Contents/Helpers/espresso" "$LINK"
 open "$DEST"
